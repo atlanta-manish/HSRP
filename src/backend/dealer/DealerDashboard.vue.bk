@@ -1,0 +1,134 @@
+<template>
+  <DealerLayout v-slot="{ username }">
+    <div class="max-w-7xl mx-auto p-6">
+      <!-- Dashboard Title -->
+      <div  class="mb-5 flex items-center justify-between">
+          <div>
+            <h1 class="text-3xl font-bold text-gray-700 ">Welcome <span class="text-blue-500">{{ username}}</span></h1>
+            <p class="text-gray-700 mt-1">Overview of HSRP operations.</p>
+          </div>
+        </div>
+      
+      <!-- Summary Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+        <div class="bg-blue-50 p-4 rounded shadow flex flex-col items-center">
+          <div class="text-2xl font-bold text-blue-700">{{ summary.orders }}</div>
+          <div class="text-gray-600 mt-2">Total Orders</div>
+        </div>
+        <div class="bg-green-50 p-4 rounded shadow flex flex-col items-center">
+          <div class="text-2xl font-bold text-green-700">₹{{ summary.earnings }}</div>
+          <div class="text-gray-600 mt-2">Earnings</div>
+        </div>
+        <div class="bg-yellow-50 p-4 rounded shadow flex flex-col items-center">
+          <div class="text-2xl font-bold text-yellow-700">{{ summary.inventory }}</div>
+          <div class="text-gray-600 mt-2">Plates in Inventory</div>
+        </div>
+        <div class="bg-red-50 p-4 rounded shadow flex flex-col items-center">
+          <div class="text-2xl font-bold text-red-700">{{ summary.pending }}</div>
+          <div class="text-gray-600 mt-2">Pending Actions</div>
+        </div>
+      </div>
+
+      <!-- Quick Links -->
+      <!-- <div class="flex flex-wrap gap-4 mb-8">
+        <router-link to="/dealer/wallet" class="bg-blue-600 text-white px-5 py-2 rounded hover:bg-blue-700">Wallet</router-link>
+        <router-link to="/dealer/inventory" class="bg-yellow-600 text-white px-5 py-2 rounded hover:bg-yellow-700">Inventory</router-link>
+        <router-link to="/dealer/orders" class="bg-green-600 text-white px-5 py-2 rounded hover:bg-green-700">Orders</router-link>
+        <router-link to="/dealer/new-order" class="bg-indigo-600 text-white px-5 py-2 rounded hover:bg-indigo-700">New Order</router-link>
+      </div> -->
+
+      <!-- Earnings Trend Chart (Simple Bar) -->
+      <div class="bg-white rounded shadow p-6 mb-8">
+        <div class="flex justify-between items-center mb-4">
+          <div class="text-lg font-semibold text-gray-800">Earnings Trend (Last 7 Days)</div>
+        </div>
+        <div class="flex items-end space-x-4 h-32">
+          <div
+            v-for="(val, idx) in earningsTrend"
+            :key="idx"
+            class="flex flex-col items-center"
+          >
+            <div
+              class="w-8 bg-blue-400 rounded-t"
+              :style="{ height: (val / maxEarning * 100) + 'px' }"
+              :title="'₹' + val"
+            ></div>
+            <div class="text-xs mt-1 text-gray-500">{{ dayLabels[idx] }}</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Orders Table -->
+      <div class="bg-white rounded shadow p-6">
+        <div class="flex justify-between items-center mb-4">
+          <div class="text-lg font-semibold text-gray-800">Recent Orders</div>
+          <router-link to="/dealer/orders" class="text-blue-600 hover:underline text-sm">View All</router-link>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="min-w-full text-sm">
+            <thead>
+              <tr class="bg-blue-50 text-blue-900">
+                <th class="px-3 py-2 text-left">Order ID</th>
+                <th class="px-3 py-2 text-left">Customer</th>
+                <th class="px-3 py-2 text-left">Vehicle</th>
+                <th class="px-3 py-2 text-left">Amount</th>
+                <th class="px-3 py-2 text-left">Status</th>
+                <th class="px-3 py-2 text-left">Date</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="order in recentOrders" :key="order.id" class="border-b hover:bg-blue-50">
+                <td class="px-3 py-2 font-mono">{{ order.id }}</td>
+                <td class="px-3 py-2">{{ order.customer }}</td>
+                <td class="px-3 py-2">{{ order.vehicle }}</td>
+                <td class="px-3 py-2">₹{{ order.amount }}</td>
+                <td class="px-3 py-2">
+                  <span :class="orderStatusClass(order.status)">{{ order.status }}</span>
+                </td>
+                <td class="px-3 py-2">{{ order.date }}</td>
+              </tr>
+              <tr v-if="recentOrders.length === 0">
+                <td colspan="6" class="text-center text-gray-400 py-8">No recent orders.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </DealerLayout>
+</template>
+
+<script setup>
+import { ref, computed } from 'vue'
+import DealerLayout from '@/layout/DealerLayout.vue'
+
+// Demo summary data
+const summary = ref({
+  orders: 128,
+  earnings: 47000,
+  inventory: 54,
+  pending: 3,
+})
+
+// Demo earnings trend
+const earningsTrend = ref([5200, 4800, 6100, 7000, 5300, 6500, 5100])
+const dayLabels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+const maxEarning = computed(() => Math.max(...earningsTrend.value, 1))
+
+// Demo recent orders
+const recentOrders = ref([
+  { id: 'ORD1023', customer: 'Rajesh Kumar', vehicle: 'DL01AB1234', amount: 1200, status: 'Completed', date: '2025-04-28' },
+  { id: 'ORD1022', customer: 'Anita Singh', vehicle: 'DL05XY7890', amount: 1100, status: 'Pending', date: '2025-04-27' },
+  { id: 'ORD1021', customer: 'Suresh Das', vehicle: 'HR55CC1234', amount: 1300, status: 'Processing', date: '2025-04-26' },
+  { id: 'ORD1020', customer: 'Ravi Patel', vehicle: 'DL09ZZ4321', amount: 900, status: 'Completed', date: '2025-04-25' },
+])
+
+function orderStatusClass(status) {
+  switch (status) {
+    case 'Completed': return 'text-green-700 font-semibold'
+    case 'Pending': return 'text-yellow-700 font-semibold'
+    case 'Processing': return 'text-blue-700 font-semibold'
+    default: return 'text-gray-700'
+  }
+}
+</script>

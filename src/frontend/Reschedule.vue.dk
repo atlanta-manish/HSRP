@@ -1,0 +1,98 @@
+<template>
+  <DefaultLayout>
+    <div class="min-h-screen bg-gradient-to-br from-green-50 to-blue-50 py-12 px-4">
+      <div class="max-w-2xl mt-20 mx-auto bg-white shadow-lg rounded-xl p-8">
+        <h2 class="text-2xl font-bold text-blue-700 mb-6">Reschedule Appointment</h2>
+
+        <form @submit.prevent="fetchAppointment">
+          <div class="mb-4">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Registration Number</label>
+            <input v-model="regNumber" type="text"
+              class="w-full border rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400" required />
+          </div>
+
+          <div class="mb-4">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Mobile Number</label>
+            <input v-model="mobile" type="text"
+              class="w-full border rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400" required />
+          </div>
+
+          <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded shadow">Fetch
+            Appointment</button>
+        </form>
+
+        <!-- Appointment Details -->
+        <div v-if="appointment" class="mt-8">
+          <h3 class="text-lg font-semibold text-green-700 mb-4">Current Appointment</h3>
+          <div class="bg-gray-100 p-4 rounded-lg mb-6">
+            <p><strong>Date:</strong> {{ appointment.date }}</p>
+            <p><strong>Time:</strong> {{ appointment.time }}</p>
+            <p><strong>Center:</strong> {{ appointment.center }}</p>
+          </div>
+
+          <h3 class="text-lg font-semibold text-blue-700 mb-4">Reschedule To</h3>
+          <form @submit.prevent="submitReschedule">
+            <div class="mb-4">
+              <label class="block text-sm font-medium text-gray-700 mb-1">New Date</label>
+              <input v-model="newDate" type="date" class="w-full border rounded px-3 py-2" required />
+            </div>
+            <div class="mb-4">
+              <label class="block text-sm font-medium text-gray-700 mb-1">New Time</label>
+              <input v-model="newTime" type="time" class="w-full border rounded px-3 py-2" required />
+            </div>
+            <button type="submit" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded shadow">Confirm
+              Reschedule</button>
+          </form>
+        </div>
+
+        <p v-if="message" class="mt-4 text-center text-green-700 font-medium">{{ message }}</p>
+      </div>
+    </div>
+  </DefaultLayout>
+</template>
+
+<script setup>
+import { ref } from 'vue'
+import axios from 'axios'
+import DefaultLayout from '@/layout/DefaultLayout.vue'
+
+// Form inputs
+const regNumber = ref('')
+const mobile = ref('')
+const newDate = ref('')
+const newTime = ref('')
+
+// Appointment data
+const appointment = ref(null)
+const message = ref('')
+
+// Fetch current appointment
+const fetchAppointment = async () => {
+  try {
+    const { data } = await axios.post('/api/appointment/details', {
+      reg_number: regNumber.value,
+      mobile: mobile.value,
+    })
+    appointment.value = data
+    message.value = ''
+  } catch (err) {
+    appointment.value = null
+    message.value = 'Appointment not found. Please check your details.'
+  }
+}
+
+// Reschedule request
+const submitReschedule = async () => {
+  try {
+    const { data } = await axios.post('/api/appointment/reschedule', {
+      reg_number: regNumber.value,
+      mobile: mobile.value,
+      new_date: newDate.value,
+      new_time: newTime.value,
+    })
+    message.value = 'Your appointment has been successfully rescheduled.'
+  } catch (err) {
+    message.value = 'Rescheduling failed. Please try again later.'
+  }
+}
+</script>

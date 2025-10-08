@@ -1,0 +1,261 @@
+<template>
+    <DealerLayout>
+      <div class="max-w-3xl mx-auto mt-10 p-6 bg-white rounded-xl shadow-lg">
+        <h2 class="text-2xl font-bold mb-6 text-blue-700">Dealer Wallet</h2>
+        <!-- Balance, Add Funds, Withdraw -->
+        <div class="flex flex-col md:flex-row items-center justify-between mb-6 gap-4">
+          <div>
+            <span class="text-lg text-gray-700">Balance</span>
+            <div class="text-3xl font-semibold text-green-600">₹{{ balance }}</div>
+          </div>
+          <div class="flex gap-3">
+          
+            <button
+              class="py-2 px-4 bg-green-500 text-white rounded-lg hover:bg-orange-600 transition"
+              @click="showWithdrawModal = true"
+            >Request Withdrawl</button>
+          </div>
+        </div>
+  
+        <!-- Earnings Summary -->
+        <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
+          <div class="bg-gray-100 p-3 rounded text-center">
+            <div class="text-xs text-gray-500">Today</div>
+            <div class="font-bold text-blue-700">₹{{ earnings.today }}</div>
+          </div>
+          <div class="bg-gray-100 p-3 rounded text-center">
+            <div class="text-xs text-gray-500">Last 7 Days</div>
+            <div class="font-bold text-blue-700">₹{{ earnings.week }}</div>
+          </div>
+          <div class="bg-gray-100 p-3 rounded text-center">
+            <div class="text-xs text-gray-500">This Month</div>
+            <div class="font-bold text-blue-700">₹{{ earnings.month }}</div>
+          </div>
+          <div class="bg-gray-100 p-3 rounded text-center">
+            <div class="text-xs text-gray-500">This Year</div>
+            <div class="font-bold text-blue-700">₹{{ earnings.year }}</div>
+          </div>
+          <div class="bg-gray-100 p-3 rounded text-center">
+            <div class="text-xs text-gray-500">Custom Range</div>
+            <div class="font-bold text-blue-700">₹{{ earnings.custom }}</div>
+          </div>
+        </div>
+  
+        <!-- Earnings Trend (Bar Chart) -->
+        <div class="mb-6">
+          <div class="text-sm text-gray-600 mb-2">Earnings Trend (Last 7 Days)</div>
+          <div class="flex items-end space-x-2 h-24">
+            <div
+              v-for="(val, idx) in earnings.last7Days"
+              :key="idx"
+              class="flex flex-col items-center"
+            >
+              <div
+                class="w-6 bg-blue-400 rounded-t"
+                :style="{ height: (val / maxEarning * 80) + 'px' }"
+                :title="'₹' + val"
+              ></div>
+              <div class="text-xs mt-1 text-gray-500">{{ dayLabels[idx] }}</div>
+            </div>
+          </div>
+        </div>
+  
+        <!-- Tabs -->
+        <div class="mb-4 flex border-b">
+          <button
+            class="py-2 px-4 -mb-px border-b-2"
+            :class="tab==='transactions' ? 'border-blue-600 text-blue-700 font-semibold' : 'border-transparent text-gray-500'"
+            @click="tab='transactions'"
+          >Transactions</button>
+          <button
+            class="py-2 px-4 -mb-px border-b-2"
+            :class="tab==='earnings' ? 'border-blue-600 text-blue-700 font-semibold' : 'border-transparent text-gray-500'"
+            @click="tab='earnings'"
+          >Earnings</button>
+          <button
+            class="py-2 px-4 -mb-px border-b-2"
+            :class="tab==='withdrawals' ? 'border-blue-600 text-blue-700 font-semibold' : 'border-transparent text-gray-500'"
+            @click="tab='withdrawals'"
+          >Withdrawals</button>
+        </div>
+  
+        <!-- Transaction List -->
+        <div v-if="tab==='transactions'">
+          <h3 class="text-lg font-semibold mb-2 text-gray-800">Recent Transactions</h3>
+          <ul class="divide-y divide-gray-200">
+            <li
+              v-for="tx in transactions"
+              :key="tx.id"
+              class="py-2 flex justify-between items-center"
+            >
+              <div>
+                <div class="font-medium">{{ tx.description }}</div>
+                <div class="text-xs text-gray-400">{{ tx.date }}</div>
+              </div>
+              <span :class="tx.amount > 0 ? 'text-green-500' : 'text-red-500'">
+                {{ tx.amount > 0 ? '+' : '' }}₹{{ tx.amount }}
+              </span>
+            </li>
+          </ul>
+        </div>
+  
+        <!-- Earnings List -->
+        <div v-else-if="tab==='earnings'">
+          <h3 class="text-lg font-semibold mb-2 text-gray-800">Earnings Details (Last 7 Days)</h3>
+          <ul class="divide-y divide-gray-200">
+            <li
+              v-for="(val, idx) in earnings.last7Days"
+              :key="idx"
+              class="py-2 flex justify-between items-center"
+            >
+              <span>{{ dayLabels[idx] }}</span>
+              <span class="text-blue-600 font-semibold">₹{{ val }}</span>
+            </li>
+          </ul>
+          <div class="mt-4">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Custom Date Range (Demo)</label>
+            <div class="flex gap-2">
+              <input type="date" class="border rounded px-2 py-1" v-model="customRange.start">
+              <input type="date" class="border rounded px-2 py-1" v-model="customRange.end">
+              <button class="bg-blue-500 text-white px-3 py-1 rounded" @click="calculateCustomEarnings">Apply</button>
+            </div>
+          </div>
+        </div>
+  
+        <!-- Withdrawals List -->
+        <div v-else>
+          <h3 class="text-lg font-semibold mb-2 text-gray-800">Withdrawals</h3>
+          <ul class="divide-y divide-gray-200">
+            <li
+              v-for="wd in withdrawals"
+              :key="wd.id"
+              class="py-2 flex justify-between items-center"
+            >
+              <div>
+                <div class="font-medium">₹{{ wd.amount }}</div>
+                <div class="text-xs text-gray-400">{{ wd.date }}</div>
+              </div>
+              <span :class="wd.status === 'Completed' ? 'text-green-600' : 'text-yellow-600'">
+                {{ wd.status }}
+              </span>
+            </li>
+          </ul>
+        </div>
+  
+        <!-- Withdraw Money Modal -->
+        <div v-if="showWithdrawModal" class="fixed inset-0 bg-black bg-opacity-40 flex items-center justify-center z-50">
+          <div class="bg-white p-6 rounded-lg w-full max-w-sm shadow-lg">
+            <h3 class="text-lg font-bold mb-4">Withdraw Money</h3>
+            <label class="block text-sm mb-2">Amount (₹)</label>
+            <input
+              type="number"
+              v-model.number="withdrawAmount"
+              min="1"
+              :max="balance"
+              class="w-full border px-3 py-2 rounded mb-2"
+              placeholder="Enter amount"
+            >
+            <div v-if="withdrawError" class="text-red-500 text-sm mb-2">{{ withdrawError }}</div>
+            <div class="flex justify-end gap-2 mt-4">
+              <button
+                class="px-4 py-2 bg-gray-200 rounded hover:bg-gray-300"
+                @click="closeWithdrawModal"
+              >Cancel</button>
+              <button
+                class="px-4 py-2 bg-orange-500 text-white rounded hover:bg-orange-600"
+                @click="submitWithdraw"
+              >Withdraw</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </DealerLayout>
+  </template>
+  
+  <script setup>
+  import { ref, computed } from 'vue'
+  import DealerLayout from '@/layout/DealerLayout.vue'
+  
+  const balance = ref(5000)
+  const tab = ref('transactions')
+  
+  const showWithdrawModal = ref(false)
+  const withdrawAmount = ref('')
+  const withdrawError = ref('')
+  const withdrawals = ref([
+    { id: 1, amount: 1500, date: '2025-04-23', status: 'Completed' },
+    { id: 2, amount: 2000, date: '2025-04-20', status: 'Completed' },
+  ])
+  
+  const earnings = ref({
+    today: 1200,
+    week: 7000,
+    month: 25000,
+    year: 180000,
+    custom: 0,
+    last7Days: [1200, 900, 1100, 1500, 800, 1300, 1200],
+  })
+  
+  const dayLabels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+  const maxEarning = computed(() => Math.max(...earnings.value.last7Days, 1))
+  
+  const customRange = ref({ start: '', end: '' })
+  
+  const transactions = ref([
+    { id: 1, description: 'Order Payment', amount: -1200, date: '2025-04-25' },
+    { id: 2, description: 'Funds Added', amount: 2000, date: '2025-04-24' },
+    { id: 3, description: 'Order Payment', amount: -500, date: '2025-04-22' },
+    { id: 4, description: 'Commission Credit', amount: 700, date: '2025-04-21' },
+    { id: 5, description: 'Order Payment', amount: -800, date: '2025-04-20' },
+  ])
+  
+  function addFunds() {
+    balance.value += 1000
+    transactions.value.unshift({
+      id: Date.now(),
+      description: 'Funds Added',
+      amount: 1000,
+      date: new Date().toISOString().slice(0, 10),
+    })
+  }
+  
+  function closeWithdrawModal() {
+    showWithdrawModal.value = false
+    withdrawAmount.value = ''
+    withdrawError.value = ''
+  }
+  
+  function submitWithdraw() {
+    withdrawError.value = ''
+    const amt = Number(withdrawAmount.value)
+    if (!amt || amt < 1) {
+      withdrawError.value = 'Enter a valid amount'
+      return
+    }
+    if (amt > balance.value) {
+      withdrawError.value = 'Insufficient balance'
+      return
+    }
+    // Demo: Subtract and add to withdrawal history
+    balance.value -= amt
+    withdrawals.value.unshift({
+      id: Date.now(),
+      amount: amt,
+      date: new Date().toISOString().slice(0, 10),
+      status: 'Completed',
+    })
+    transactions.value.unshift({
+      id: Date.now() + 1,
+      description: 'Withdrawal',
+      amount: -amt,
+      date: new Date().toISOString().slice(0, 10),
+    })
+    closeWithdrawModal()
+  }
+  
+  function calculateCustomEarnings() {
+    // Demo: Just sum all last7Days for now
+    earnings.value.custom = earnings.value.last7Days.reduce((a, b) => a + b, 0)
+  }
+  </script>
+  

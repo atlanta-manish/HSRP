@@ -1,0 +1,394 @@
+<template>
+  <DefaultLayout>
+  <div class="w-full max-w-3xl mx-auto mt-10 p-4 bg-white rounded-xl shadow-lg">
+    <!-- Stepper -->
+    <div class="flex justify-between mb-6">
+      <div v-for="(step, index) in steps" :key="index" class="relative flex-1 text-center">
+        <div :class="{
+          'bg-blue-600 text-white': currentStep >= index + 1,
+          'bg-gray-200 text-gray-600': currentStep < index + 1
+        }" class="w-10 h-10 rounded-full mx-auto flex items-center justify-center text-lg font-semibold">
+          {{ index + 1 }}
+        </div>
+        <div :class="{
+          'text-blue-600': currentStep >= index + 1,
+          'text-gray-600': currentStep < index + 1
+        }" class="mt-2 text-sm font-medium">
+          {{ step }}
+        </div>
+        <div v-if="index < steps.length - 1"
+          class="absolute top-0 left-0 right-0 bottom-0 flex justify-center items-center">
+          <div :class="{
+            'bg-blue-600': currentStep > index + 1,
+            'bg-gray-200': currentStep <= index + 1
+          }" class="h-1 w-full"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step Content -->
+    <div class="mt-6">
+      
+        <!-- Mobile OTP form fields -->
+        <div class="space-y-6">
+          <!-- Mobile Input -->
+          <div v-if="currentStep === 1">
+            <h3 class="text-xl font-bold mb-4">Enter your Mobile Number</h3>
+            <div class="flex flex-col sm:flex-row items-center space-y-4 sm:space-y-0 sm:space-x-4">
+              <input v-model="mobileNumber" type="text" placeholder="Enter mobile number"
+                class="w-full p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                :disabled="otpSent" />
+              <button @click="sendOtp" class="bg-blue-600 text-white p-2 w-40 rounded-md disabled:opacity-50"
+                :disabled="otpSent">
+                Send OTP
+              </button>
+            </div>
+          </div>
+
+          <!-- OTP Input -->
+          <div v-if="otpSent" class="space-y-4">
+            <h3 class="text-xl font-bold mb-4">Enter the OTP sent to your mobile</h3>
+            <div class="flex flex-col sm:flex-row items-center space-y-4 sm:space-y-0 sm:space-x-4">
+              <input v-model="otp" type="text" placeholder="Enter OTP"
+                class="w-full p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              <button @click="verifyOtp" class="bg-green-600 text-white p-2 w-40 rounded-md">
+                Verify OTP
+              </button>
+            </div>
+            <p v-if="otpVerified" class="text-green-600 mt-2">OTP Verified!</p>
+            <p v-if="otpError" class="text-red-600 mt-2">Invalid OTP, please try again.</p>
+          </div>
+        </div>
+
+     
+      
+        <div v-if="currentStep === 2" class="space-y-6">
+          <h3 class="text-xl font-bold mb-4">User Details</h3>
+
+          <!-- First Name and Last Name -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="firstName" class="block text-sm font-medium text-gray-700">Full Name</label>
+              <input v-model="firstName" id="firstName" type="text" placeholder="Enter your Full name"
+                class="w-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+
+          </div>
+
+          <!-- Email -->
+          <div>
+            <label for="email" class="block text-sm font-medium text-gray-700">Email Address</label>
+            <input v-model="email" id="email" type="email" placeholder="Enter your email"
+              class="w-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+
+          <!-- Address -->
+          <div>
+            <label for="address" class="block text-sm font-medium text-gray-700">Address</label>
+            <textarea v-model="address" id="address" placeholder="Enter your address" rows="4"
+              class="w-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+          </div>
+
+          <!-- Continue Button -->
+          <!-- <div class="flex justify-end">
+            <button @click="nextStep" class="bg-blue-600 text-white px-4 py-2 rounded-md">
+              Next
+            </button>
+          </div> -->
+        </div>
+
+     
+     
+        <div v-if="currentStep === 3" class="space-y-6">
+          <h3 class="text-xl font-bold mb-4">Vehicle Info</h3>
+
+          <!-- Vehicle Number -->
+          <div>
+            <label for="vehicleNumber" class="block text-sm font-medium text-gray-700">Vehicle Number</label>
+            <input v-model="vehicleNumber" id="vehicleNumber" type="text" placeholder="Enter your vehicle number"
+              class="w-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+
+          <!-- Vehicle Type -->
+          <div>
+            <label for="vehicleType" class="block text-sm font-medium text-gray-700">Vehicle Type</label>
+            <select v-model="vehicleType" id="vehicleType"
+              class="w-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="">Select Vehicle Type</option>
+              <option value="Car">Car</option>
+              <option value="Bike">Bike</option>
+              <option value="Truck">Truck</option>
+              <option value="Bus">Bus</option>
+            </select>
+          </div>
+
+          <!-- Vehicle Model -->
+          <div>
+            <label for="vehicleModel" class="block text-sm font-medium text-gray-700">Vehicle Model</label>
+            <input v-model="vehicleModel" id="vehicleModel" type="text" placeholder="Enter your vehicle model"
+              class="w-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+
+          <!-- Vehicle Color -->
+          <div>
+            <label for="vehicleColor" class="block text-sm font-medium text-gray-700">Vehicle Color</label>
+            <input v-model="vehicleColor" id="vehicleColor" type="text" placeholder="Enter your vehicle color"
+              class="w-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+
+          <!-- Continue Button -->
+          <!-- <div class="flex justify-end">
+            <button @click="nextStep" class="bg-blue-600 text-white px-4 py-2 rounded-md">
+              Next
+            </button>
+          </div> -->
+        
+
+      </div>
+     
+        <div v-if="currentStep === 4" class="space-y-6">
+          <h3 class="text-xl font-bold mb-4">Appointment</h3>
+
+          <!-- Appointment Date -->
+          <div>
+            <label for="appointmentDate" class="block text-sm font-medium text-gray-700">Select Appointment Date</label>
+            <input v-model="appointmentDate" id="appointmentDate" type="date"
+              class="w-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+
+          <!-- Appointment Time -->
+          <div>
+            <label for="appointmentTime" class="block text-sm font-medium text-gray-700">Select Appointment Time</label>
+            <input v-model="appointmentTime" id="appointmentTime" type="time"
+              class="w-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+
+          <!-- Appointment Notes -->
+          <div>
+            <label for="appointmentNotes" class="block text-sm font-medium text-gray-700">Appointment Notes
+              (Optional)</label>
+            <textarea v-model="appointmentNotes" id="appointmentNotes" placeholder="Add any notes or special requests"
+              rows="3"
+              class="w-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+          </div>
+
+          <!-- Continue Button -->
+          <!-- <div class="flex justify-end">
+            <button @click="nextStep" class="bg-blue-600 text-white px-4 py-2 rounded-md">
+              Next
+            </button>
+          </div> -->
+        </div>
+
+     
+     
+        <div v-if="currentStep === 5" class="space-y-6">
+          <h3 class="text-xl font-bold mb-4">Payment</h3>
+
+          <!-- Card Number -->
+          <div>
+            <label for="cardNumber" class="block text-sm font-medium text-gray-700">Card Number</label>
+            <input v-model="cardNumber" id="cardNumber" type="text" placeholder="Enter card number"
+              class="w-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+
+          <!-- Expiration Date -->
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label for="expiryMonth" class="block text-sm font-medium text-gray-700">Expiration Month</label>
+              <input v-model="expiryMonth" id="expiryMonth" type="text" placeholder="MM"
+                class="w-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div>
+              <label for="expiryYear" class="block text-sm font-medium text-gray-700">Expiration Year</label>
+              <input v-model="expiryYear" id="expiryYear" type="text" placeholder="YYYY"
+                class="w-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+          </div>
+
+          <!-- CVV -->
+          <div>
+            <label for="cvv" class="block text-sm font-medium text-gray-700">CVV</label>
+            <input v-model="cvv" id="cvv" type="text" placeholder="Enter CVV"
+              class="w-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+
+          <!-- Payment Method Selection -->
+          <div>
+            <label class="block text-sm font-medium text-gray-700">Select Payment Method</label>
+            <div class="flex items-center space-x-4">
+              <div class="flex items-center space-x-2">
+                <input type="radio" id="creditCard" v-model="paymentMethod" value="Credit Card"
+                  class="h-4 w-4 text-blue-600 border-gray-300 focus:ring-2 focus:ring-blue-500" />
+                <label for="creditCard" class="text-sm">Credit Card</label>
+              </div>
+              <div class="flex items-center space-x-2">
+                <input type="radio" id="paypal" v-model="paymentMethod" value="PayPal"
+                  class="h-4 w-4 text-blue-600 border-gray-300 focus:ring-2 focus:ring-blue-500" />
+                <label for="paypal" class="text-sm">PayPal</label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Payment Button -->
+          <div class="flex justify-end">
+            <button @click="submitPayment" class="bg-blue-600 text-white px-4 py-2 rounded-md">
+              Pay Now
+            </button>
+          </div>
+        </div>
+
+      
+        <div v-if="currentStep === 6" class="space-y-6">
+          <h3 class="text-xl font-bold mb-4">Download Receipt</h3>
+
+          <div class="space-y-4">
+            <p class="text-lg">Thank you for your payment! Your transaction was successful.</p>
+            <p class="text-gray-600">You can download your receipt below:</p>
+
+            <!-- Transaction Summary -->
+            <div class="bg-gray-100 p-4 rounded-md">
+              <p><strong>Transaction ID:</strong> {{ transactionId }}</p>
+              <p><strong>Amount Paid:</strong> ${{ amountPaid }}</p>
+              <p><strong>Payment Method:</strong> {{ paymentMethod }}</p>
+              <p><strong>Date:</strong> {{ transactionDate }}</p>
+            </div>
+
+            <!-- Download Button -->
+            <div class="flex justify-end">
+              <button @click="downloadReceipt" class="bg-green-600 text-white px-4 py-2 rounded-md">
+                Download Receipt
+              </button>
+            </div>
+          </div>
+        </div>
+
+     
+    </div>
+
+    <!-- Navigation Buttons -->
+    <div class="flex justify-between mt-8">
+      <!-- <button @click="previousStep" :disabled="currentStep === 1"
+        class="bg-gray-300 text-gray-700 py-2 px-4 rounded-md disabled:opacity-50">
+        Previous
+      </button> -->
+      <button @click="nextStep" :disabled="currentStep === steps.length"
+        class="bg-blue-600 text-white py-2 px-4 rounded-md disabled:opacity-50">
+        Next
+      </button>
+    </div>
+  </div>
+</DefaultLayout>
+</template>
+
+<script setup>
+import DefaultLayout from '@/layout/DefaultLayout.vue'
+import { ref } from 'vue'
+
+const currentStep = ref(1)
+const steps = [
+  'Mobile & OTP Verification',
+  'User Details',
+  'Vehicle Info',
+  'Appointment',
+  'Payment',
+  'Download Receipt',
+]
+
+const nextStep = () => {
+  if (currentStep.value < steps.length) {
+    currentStep.value += 1
+  }
+}
+
+const previousStep = () => {
+  if (currentStep.value > 1) {
+    currentStep.value -= 1
+  }
+}
+
+
+
+const mobileNumber = ref('')
+const otp = ref('')
+const otpSent = ref(false)
+const otpVerified = ref(false)
+const otpError = ref(false)
+
+const firstName = ref('')
+const lastName = ref('')
+const email = ref('')
+const address = ref('')
+
+const vehicleNumber = ref('')
+const vehicleType = ref('')
+const vehicleModel = ref('')
+const vehicleColor = ref('')
+
+const appointmentDate = ref('')
+const appointmentTime = ref('')
+const appointmentNotes = ref('')
+
+const cardNumber = ref('')
+const expiryMonth = ref('')
+const expiryYear = ref('')
+const cvv = ref('')
+const paymentMethod = ref('Credit Card')
+
+const submitPayment = () => {
+  // Simulate payment submission
+  console.log("Submitting payment...");
+  console.log("Card Number:", cardNumber.value);
+  console.log("Expiry Month:", expiryMonth.value);
+  console.log("Expiry Year:", expiryYear.value);
+  console.log("CVV:", cvv.value);
+  console.log("Payment Method:", paymentMethod.value);
+  // You can add actual payment logic here (e.g., calling a payment API)
+}
+
+
+const sendOtp = () => {
+  if (mobileNumber.value.length === 10) {
+    otpSent.value = true
+    otpVerified.value = false
+    otpError.value = false
+    console.log(`Sending OTP to: ${mobileNumber.value}`)
+    // Simulate OTP sending logic here (e.g., API call)
+  } else {
+    otpError.value = true
+  }
+}
+
+const verifyOtp = () => {
+  // Simulate OTP verification logic here (e.g., check OTP with backend)
+  if (otp.value === '1234') {
+    otpVerified.value = true
+    otpError.value = false
+    // Proceed to next step or whatever logic you want
+  } else {
+    otpVerified.value = false
+    otpError.value = true
+  }
+}
+
+const downloadReceipt = () => {
+  // Example of creating a downloadable receipt (this could be a PDF, a text file, etc.)
+  const receiptData = `
+    Transaction ID: ${transactionId.value}
+    Amount Paid: $${amountPaid.value}
+    Payment Method: ${paymentMethod.value}
+    Date: ${transactionDate.value}
+  `;
+
+  const blob = new Blob([receiptData], { type: 'text/plain' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = 'receipt.txt';
+  link.click();
+};
+
+</script>
+
+<style scoped>
+/* Optional: Add additional styling for the stepper if needed */
+</style>

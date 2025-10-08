@@ -1,0 +1,120 @@
+<script setup lang="ts">
+import BaseButton from '@/components/BaseButton.vue';
+import DefaultLayout from '@/layout/DefaultLayout.vue';
+
+</script>
+
+<template>
+  <DefaultLayout>
+  <!-- <section class="min-h-screen flex flex-col bg-gradient-to-br from-blue-100 to-green-100 "> -->
+    <section class="min-h-screen flex flex-col">
+    <div class="max-w-6xl mt-10 mx-auto px-6 py-12 text-center">
+      <!-- Hero Section -->
+      <h1 class="text-4xl sm:text-5xl font-bold text-blue-700 mb-4">Welcome to the HSRP Portal</h1>
+      <p class="text-lg text-gray-600 mb-8">
+        Book appointments, track status, and manage your High Security Registration Plate with ease.
+      </p>
+      <div class="flex justify-center gap-4 mb-12 flex-wrap">
+
+        <BaseButton size="md" to="/book-hsrp">
+          Book HSRP
+        </BaseButton>
+
+        <BaseButton variant="outline" size="md" to="/track-order">
+          Check Status
+        </BaseButton>
+
+      </div>
+
+      <section class="relative py-20 bg-gradient-to-br from-blue-100 via-indigo to-green-100 overflow-hidden">
+        <div
+          class="absolute -top-32 -left-32 w-96 h-96 bg-gradient-to-r from-blue-300 to-blue-500 rounded-full opacity-20 blur-3xl">
+        </div>
+        <div
+          class="absolute -bottom-32 -right-32 w-96 h-96 bg-gradient-to-r from-green-300 to-teal-500 rounded-full opacity-20 blur-3xl">
+        </div>
+
+        <div class="max-w-7xl mx-auto px-6 text-center relative z-10">
+          <h2 class="text-4xl sm:text-5xl font-extrabold text-blue-900 mb-14">Services</h2>
+
+          <div class="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+            <div
+              class="rounded-2xl shadow-xl p-6 text-left bg-gradient-to-br from-indigo-500 via-violate-100 to-blue-300 text-white hover:scale-[1.02] transition transform duration-300">
+              <h3 class="text-xl font-semibold mb-2">HSRP with Colour Sticker</h3>
+              <p class="text-sm opacity-90">Book HSRP along with the mandatory colour-coded sticker indicating fuel
+                type.</p>
+            </div>
+            <div
+              class="rounded-2xl shadow-xl p-6 text-left bg-gradient-to-br from-green-400 via-teal-500 to-cyan-500 text-white hover:scale-[1.02] transition transform duration-300">
+              <h3 class="text-xl font-semibold mb-2">Only Colour Sticker</h3>
+              <p class="text-sm opacity-90">Apply for just the colour sticker if you already have an HSRP.</p>
+            </div>
+            <div
+              class="rounded-2xl shadow-xl p-6 text-left bg-gradient-to-br from-pink-500 via-red-500 to-yellow-500 text-white hover:scale-[1.02] transition transform duration-300">
+              <h3 class="text-xl font-semibold mb-2">HSRP Replacement / Transfer</h3>
+              <p class="text-sm opacity-90">Replace lost/damaged plates or transfer due to ownership changes.</p>
+            </div>
+            <div
+              class="rounded-2xl shadow-xl p-6 text-left bg-gradient-to-br from-blue-400 via-emerald-500 to-green-400 text-white hover:scale-[1.02] transition transform duration-300">
+              <h3 class="text-xl font-semibold mb-2">HSRP for Electric Vehicles</h3>
+              <p class="text-sm opacity-90">Install green-coded HSRPs specially for electric vehicles.</p>
+            </div>
+            <div
+              class="rounded-2xl shadow-xl p-6 text-left bg-gradient-to-br from-orange-400 via-yellow-500 to-amber-500 text-white hover:scale-[1.02] transition transform duration-300">
+              <h3 class="text-xl font-semibold mb-2">HSRP for Tractor & Trailer</h3>
+              <p class="text-sm opacity-90">Specialized HSRP registration for agricultural vehicles.</p>
+            </div>
+            <div
+              class="rounded-2xl shadow-xl p-6 text-left bg-gradient-to-br from-sky-500 via-blue-500 to-indigo-500 text-white hover:scale-[1.02] transition transform duration-300">
+              <h3 class="text-xl font-semibold mb-2">Number Plate Registration</h3>
+              <p class="text-sm opacity-90">Register your number plate to stay compliant with transport rules.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+
+    </div>
+
+
+    <!-- Support / Resources -->
+    <div class="bg-gradient-to-r from-blue-100 to-green-100 py-10">
+      <div class="max-w-6xl mx-auto px-6">
+        <h2 class="text-3xl font-bold text-gray-900 text-center mb-12">Resources & Help</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+
+          <!-- FAQs Card -->
+          <div class="bg-white rounded-2xl shadow-md p-6 hover:shadow-xl transition duration-300">
+            <h3 class="text-xl font-semibold text-gray-700 mb-3">FAQs</h3>
+            <p class="text-gray-600 mb-4">Have questions? Check our FAQs for quick answers.</p>
+
+            <BaseButton size="sm" to="/faq">
+              View FAQs
+            </BaseButton>
+
+          </div>
+
+          <!-- Reprint Receipt Card -->
+          <div class="bg-white rounded-2xl shadow-md p-6 hover:shadow-xl transition duration-300">
+            <h3 class="text-xl font-semibold text-gray-700 mb-3">Reprint Receipt</h3>
+            <p class="text-gray-600 mb-4">Lost your receipt? Reprint it anytime from here.</p>
+            <BaseButton to="/reprint" size="sm">
+              Reprint Now
+            </BaseButton>
+          </div>
+
+          <!-- Government Notifications Card -->
+          <div class="bg-white rounded-2xl shadow-md p-6 hover:shadow-xl transition duration-300">
+            <h3 class="text-xl font-semibold text-gray-700 mb-3">Government Notifications</h3>
+            <p class="text-gray-600 mb-4">Stay updated with official government circulars.</p>
+            <BaseButton to="/notifications" size="sm">
+              View Updates
+            </BaseButton>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </section>
+</DefaultLayout>
+</template>

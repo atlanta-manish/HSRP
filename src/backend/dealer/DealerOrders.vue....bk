@@ -1,0 +1,391 @@
+<script>
+import { useFetchData } from '@/composables/useFetchData';
+import Pagination from '@/components/Pagination.vue';
+import ExportButtons from '@/components/admin/ExportButtons.vue';
+import { EyeIcon, ClipboardDocumentIcon, ClockIcon, CheckCircleIcon, CheckIcon } from '@heroicons/vue/24/outline';
+import ReusableModal from '@/components/ReusableModal.vue';
+import OrderProgress from '@/components/OrderProgress.vue';
+import DealerLayout from '@/layout/DealerLayout.vue';
+
+// Map UI label to backend step number
+const statusMap = {
+  'Registration': 1,
+  'OTP Verified': 2,
+  'Vehicle Registered': 3,
+  'Delivery Mode Selected': 4,
+  'Paid': 5,
+  'Booked': 6,
+  'Receipt Generated': 7,
+  'Completed': 8,
+  'Rescheduled': 9,
+  'Cancelled': 10,
+};
+
+
+export default {
+  name: 'OrderList',
+  components: { DealerLayout, Pagination, ExportButtons, ClockIcon, ClipboardDocumentIcon, CheckIcon, EyeIcon, ReusableModal, OrderProgress },
+  data() {
+    return {
+      orders: [],
+      filters: {
+        search: '',
+        from: '',
+        to: '',
+        vehicleCategory: '',
+        status: '',
+      },
+      pagination: {
+        current_page: 1,
+        last_page: 1,
+        per_page: 25,
+        total: 0,
+      },
+      showDetailsModal: false,
+      detailsTarget: {},
+    };
+  },
+  created() {
+    this.fetchOrders(1);
+  },
+  methods: {
+    async fetchOrders(page = 1) {
+      let params = [];
+      if (this.filters.from) params.push(`date_from=${this.filters.from}`);
+      if (this.filters.to) params.push(`date_to=${this.filters.to}`);
+      if (this.filters.status) {
+        const statusNumber = statusMap[this.filters.status];
+        if (statusNumber !== undefined) {
+          params.push(`status=${statusNumber}`);
+        }
+      }
+
+      if (this.filters.search) params.push(`search=${this.filters.search}`);
+      if (this.filters.vehicleCategory) params.push(`vehicleCategory=${this.filters.vehicleCategory}`);
+      params.push(`page=${page}`);
+      params.push(`per_page=${this.pagination.per_page}`);
+      const query = params.length ? `?${params.join('&')}` : '';
+      const { data, fetchData } = useFetchData(`${this.$apiBase}/dealer/orders${query}`);
+      await fetchData({ method: 'POST' });
+      if (data.value && data.value.status && data.value.data) {
+        this.orders = data.value.data.data;
+        this.pagination = {
+          current_page: data.value.data.current_page,
+          last_page: data.value.data.last_page,
+          per_page: data.value.data.per_page,
+          total: data.value.data.total,
+        };
+      } else {
+        this.orders = [];
+        this.pagination = {
+          current_page: 1,
+          last_page: 1,
+          per_page: 10,
+          total: 0,
+        };
+      }
+    },
+    goToPage(page) {
+      if (page >= 1 && page <= this.pagination.last_page) {
+        this.fetchOrders(page);
+      }
+    },
+    resetFilters() {
+      this.filters = {
+        search: '',
+        from: '',
+        to: '',
+        vehicleType: '',
+        status: '',
+      };
+      this.fetchOrders(1);
+    },
+    formatDate(dateStr) {
+      if (!dateStr) return '-';
+      return new Date(dateStr).toLocaleDateString('en-IN', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+      });
+    },
+    openDetailsModal(order) {
+      this.detailsTarget = { ...order };
+      this.showDetailsModal = true;
+    },
+    closeDetailsModal() {
+      this.showDetailsModal = false;
+      this.detailsTarget = {};
+    },
+    async changeOrderStatus(order, statusNumber) {
+      // Implement your API call here
+      // await apiCallToChangeStatus(order, statusNumber);
+      this.$toast.success('Order status updated!');
+      this.fetchOrders(this.pagination.current_page);
+    },
+    openRescheduleModal(order) {
+      
+      this.$toast.info('Open reschedule modal (implement as needed)');
+    }
+  },
+  computed: {
+    exportColumns() {
+      return [
+        { label: '#', key: 'index' },
+        { label: 'Reg. No.', key: 'registration_number' },
+        { label: 'Owner', key: 'name' },
+        { label: 'Phone', key: 'phone' },
+        { label: 'Chassis', key: 'chassis_number' },
+        { label: 'Vehicle Type', key: 'vehicle_type' },
+        { label: 'Vehicle Category', key: 'vehicle_category' },
+        { label: 'Registered', key: 'request_created_at' },
+        { label: 'Status', key: 'order_status' },
+        { label: 'Location', key: 'city' },
+      ];
+    },
+    exportData() {
+      return this.orders.map((o, i) => ({
+        index: (this.pagination.current_page - 1) * this.pagination.per_page + i + 1,
+        registration_number: o.registration_number,
+        name: o.name,
+        phone: o.phone,
+        chassis_number: o.chassis_number,
+        vehicle_type: o.vehicle_type,
+        vehicle_category: o.vehicle_category,
+        request_created_at: this.formatDate(o.request_created_at),
+        order_status: o.order_status,
+        dealer_id: o.dealer_id,
+        city: o.city,
+      }));
+    },
+  },
+};
+</script>
+
+
+<script>
+import { useFetchData } from '@/composables/useFetchData';
+import Pagination from '@/components/Pagination.vue';
+import ExportButtons from '@/components/admin/ExportButtons.vue';
+import { EyeIcon, CheckBadgeIcon, ClockIcon, DocumentCheckIcon, CalendarDaysIcon, ClipboardDocumentIcon, CheckIcon, CheckCircleIcon } from '@heroicons/vue/24/outline';
+import ReusableModal from '@/components/ReusableModal.vue';
+import OrderProgress from '@/components/OrderProgress.vue';
+import DealerLayout from '@/layout/DealerLayout.vue';
+import flatPickr from 'vue-flatpickr-component'
+import 'flatpickr/dist/flatpickr.css'
+import { CalendarIcon, DocumentIcon } from '@heroicons/vue/24/solid';
+
+// Map UI label to backend step number
+const statusMap = {
+  'Registration': 1,
+  'OTP Verified': 2,
+  'Vehicle Registered': 3,
+  'Delivery Mode Selected': 4,
+  'Paid': 5,
+  'Booked': 6,
+  'Receipt Generated': 7,
+  'Completed': 8,
+  'Rescheduled': 9,
+  'Cancelled': 10,
+};
+
+
+export default {
+
+  name: 'OrderList',
+  components: { DealerLayout, Pagination, ExportButtons, ClipboardDocumentIcon, CheckIcon, CheckCircleIcon, ClockIcon, EyeIcon, ReusableModal, OrderProgress, flatPickr },
+  data() {
+    return {
+      showRescheduleModal: false,
+      rescheduleForm: {
+        datetime: '',
+        remarkType: '',
+        customRemark: '',
+      },
+      flatpickrConfig: {
+        enableTime: true,
+        dateFormat: "Y-m-d H:i",
+        minDate: "today"
+      },
+      orders: [],
+      filters: {
+        search: '',
+        from: '',
+        to: '',
+        vehicleCategory: '',
+        status: '',
+      },
+      pagination: {
+        current_page: 1,
+        last_page: 1,
+        per_page: 25,
+        total: 0,
+      },
+      showDetailsModal: false,
+      detailsTarget: {},
+    };
+  },
+  created() {
+    this.fetchOrders(1);
+  },
+  methods: {
+    async fetchOrders(page = 1) {
+      let params = [];
+      if (this.filters.from) params.push(date_from = ${ this.filters.from });
+      if (this.filters.to) params.push(date_to = ${ this.filters.to });
+      if (this.filters.status) {
+        const statusNumber = statusMap[this.filters.status];
+        if (statusNumber !== undefined) {
+          params.push(status = ${ statusNumber });
+        }
+      }
+
+      if (this.filters.search) params.push(search = ${ this.filters.search });
+      if (this.filters.vehicleCategory) params.push(vehicleCategory = ${ this.filters.vehicleCategory });
+      params.push(page = ${ page });
+      params.push(per_page = ${ this.pagination.per_page });
+      const query = params.length ? ? ${ params.join('&')
+  } : '';
+  const { data, fetchData } = useFetchData(${ this.$apiBase } / dealer / orders${ query });
+  await fetchData({ method: 'POST' });
+  if(data.value && data.value.status && data.value.data) {
+  this.orders = data.value.data.data;
+  this.pagination = {
+    current_page: data.value.data.current_page,
+    last_page: data.value.data.last_page,
+    per_page: data.value.data.per_page,
+    total: data.value.data.total,
+  };
+} else {
+  this.orders = [];
+  this.pagination = {
+    current_page: 1,
+    last_page: 1,
+    per_page: 10,
+    total: 0,
+  };
+}
+    },
+    async changeOrderStatus(order, status) {
+  const statusLabel = status === 8 ? 'Completed' : 'Rescheduled';
+  if (!confirm(Are you sure you want to mark this order as "${statusLabel}"?)) return;
+
+  const { fetchData } = useFetchData(
+    ${ this.$apiBase } / dealer / orders / ${ order.hsrp_request_id } / status
+  );
+
+  try {
+    await fetchData({
+      method: 'PAre OST',
+      body: { status },
+    });
+
+    this.$toast.success(Order marked as ${ statusLabel });
+    this.fetchOrders(this.pagination.current_page); // Refresh list
+  } catch (error) {
+    this.$toast.error(error?.message || 'Failed to update status');
+  }
+},
+openRescheduleModal(order) {
+  this.rescheduleForm.order = order;
+  this.rescheduleForm.date = '';
+  this.rescheduleForm.time = '';
+  this.showRescheduleModal = true;
+},
+closeRescheduleModal() {
+  this.showRescheduleModal = false;
+},
+
+    async submitReschedule() {
+  if (!this.rescheduleForm.datetime) return;
+  const [fitment_date, slot_time] = this.rescheduleForm.datetime.split(' ');
+
+
+  const remarks =
+    this.rescheduleForm.remarkType === 'Other'
+      ? this.rescheduleForm.customRemark
+      : this.rescheduleForm.remarkType;
+
+  const { fetchData } = useFetchData(
+    ${ this.$apiBase } / dealer / orders / ${ this.rescheduleForm.order.hsrp_request_id } / status
+  );
+  await fetchData({
+    method: 'POST',
+    body: {
+      status: 9,
+      fitment_date,
+      slot_time,
+      remarks,
+    },
+  });
+  this.$toast.success('Order rescheduled!');
+  this.showRescheduleModal = false;
+  this.fetchOrders(this.pagination.current_page);
+},
+
+
+
+goToPage(page) {
+  if (page >= 1 && page <= this.pagination.last_page) {
+    this.fetchOrders(page);
+  }
+},
+resetFilters() {
+  this.filters = {
+    search: '',
+    from: '',
+    to: '',
+    vehicleType: '',
+    status: '',
+  };
+  this.fetchOrders(1);
+},
+formatDate(dateStr) {
+  if (!dateStr) return '-';
+  return new Date(dateStr).toLocaleDateString('en-IN', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  });
+},
+openDetailsModal(order) {
+  this.detailsTarget = { ...order };
+  this.showDetailsModal = true;
+},
+closeDetailsModal() {
+  this.showDetailsModal = false;
+  this.detailsTarget = {};
+},
+  },
+computed: {
+  exportColumns() {
+    return [
+      { label: '#', key: 'index' },
+      { label: 'Reg. No.', key: 'registration_number' },
+      { label: 'Owner', key: 'name' },
+      { label: 'Phone', key: 'phone' },
+      { label: 'Chassis', key: 'chassis_number' },
+      { label: 'Vehicle Type', key: 'vehicle_type' },
+      { label: 'Vehicle Category', key: 'vehicle_category' },
+      { label: 'Registered', key: 'request_created_at' },
+      { label: 'Status', key: 'order_status' },
+      { label: 'Location', key: 'city' },
+    ];
+  },
+  exportData() {
+    return this.orders.map((o, i) => ({
+      index: (this.pagination.current_page - 1) * this.pagination.per_page + i + 1,
+      registration_number: o.registration_number,
+      name: o.name,
+      phone: o.phone,
+      chassis_number: o.chassis_number,
+      vehicle_type: o.vehicle_type,
+      vehicle_category: o.vehicle_category,
+      request_created_at: this.formatDate(o.request_created_at),
+      order_status: o.order_status,
+      dealer_id: o.dealer_id,
+      city: o.city,
+    }));
+  },
+},
+};
+</script>

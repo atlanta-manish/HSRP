@@ -1,0 +1,148 @@
+<template>
+  <div class="max-w-xl mx-auto">
+    <h2 class="text-2xl font-bold text-center text-gray-500 mb-8">Choose HSRP Delivery Mode</h2>
+
+    <GlobalLoader v-if="isLoading" message="Fetching charges..." />
+
+    <div v-else class="bg-white p-6 rounded-2xl shadow-md space-y-6">
+
+      <!-- Delivery Mode -->
+      <div>
+       
+        <select v-model="delivery_mode"
+          class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+          <option disabled value="">-- Choose an option --</option>
+          <option value="home">🏠 Home Delivery</option>
+          <option value="fitment_center">🏢 Fitment Center</option>
+        </select>
+      </div>
+
+      <!-- Charges Display -->
+      <div v-if="charges" class="bg-gray-100 p-6 rounded-lg shadow-inner">
+        <div class="grid grid-cols-2 gap-4 text-sm text-gray-700">
+          <div class="font-medium">Base Charge</div>
+          <div>₹ {{ charges.base_charge || 0 }}</div>
+
+          <template v-if="delivery_mode === 'home'">
+            <div class="font-medium">Delivery Charge</div>
+            <div>₹ {{ charges.delivery_charge || 0 }}</div>
+          </template>
+
+          <div class="font-medium">GST</div>
+          <div>₹ {{ charges.gst || 0 }}</div>
+
+          <div class="font-semibold text-base text-gray-800">Total</div>
+          <div class="text-base font-bold text-green-700">₹ {{ charges.total_charge || 0 }}</div>
+        </div>
+      </div>
+
+      <div class="col-span-2 flex justify-center">
+        <button @click="setDeliveryMode"
+          class="mt-6 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded-lg transition duration-150">
+          <span v-if="isLoading">⏳</span>
+          <span v-else>Continue</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Error & Success Messages -->
+    <div v-if="errorMessage" class="mt-4 text-center text-red-600 font-medium">
+      {{ errorMessage }}
+    </div>
+    <div v-if="successMessage" class="mt-4 text-center text-green-600 font-medium">
+      {{ successMessage }}
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { ref, watch, getCurrentInstance, defineProps, defineEmits } from 'vue'
+const { appContext } = getCurrentInstance()
+const apiBase = appContext.config.globalProperties.$apiBase
+const props = defineProps({
+  data: {
+    type: Object,
+    required: true
+  }
+})
+const emit = defineEmits(['submitSuccess'])
+
+
+const delivery_mode = ref('')
+const charges = ref(null)
+const errorMessage = ref('')
+const successMessage = ref('')
+const isLoading = ref(false)
+
+const fetchCharges = async () => {
+  errorMessage.value = ''
+  successMessage.value = ''
+  charges.value = null
+
+  if (!delivery_mode.value) {
+    errorMessage.value = 'Please select a delivery mode.'
+    return
+  }
+
+  try {
+    isLoading.value = true
+    const res = await fetch(`${apiBase}/hsrp-charges`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        hsrp_request_id: props.data?.hsrp_request_id,
+        delivery_mode: delivery_mode.value,
+        type: 'fresh',
+      }),
+    })
+
+    const result = await res.json()
+    if (result.status) {
+      charges.value = result.data
+    } else {
+      errorMessage.value = result.message
+    }
+  } catch (err) {
+    console.error(err)
+    errorMessage.value = 'Something went wrong while fetching charges.'
+  } finally {
+    isLoading.value = false
+  }
+}
+
+// Auto-fetch charges when delivery_mode changes
+watch(delivery_mode, (val) => {
+  if (val) fetchCharges()
+})
+
+const setDeliveryMode = async () => {
+
+
+  try {
+    const res = await fetch(`${apiBase}/set-delivery-mode`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        hsrp_request_id: props.data?.hsrp_request_id,
+        delivery_mode: delivery_mode.value,
+        type: 'fresh',
+      }),
+    })
+
+    const result = await res.json()
+    if (result.status) {
+      successMessage.value = 'Delivery mode set successfully!'
+      emit('submitSuccess', {
+        status: true,
+        data: result.data
+      })
+    } else {
+      errorMessage.value = result.message
+    }
+  } catch (err) {
+    console.error('Error in setDeliveryMode:', err)
+    errorMessage.value = 'Something went wrong while setting delivery mode.'
+  }
+}
+
+</script>

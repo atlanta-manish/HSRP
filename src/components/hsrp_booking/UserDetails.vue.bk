@@ -1,0 +1,212 @@
+<template>
+  <div class="max-w-4xl mx-auto">
+
+    <h2 class="text-2xl font-semibold text-center text-gray-600 mb-6">Please fill Your Details</h2>
+
+    <ErrorAlert :errors="errors" />
+
+
+    <GlobalLoader v-if="isLoading" message="Processing..." />
+
+    <form @submit.prevent="submitRegistrationForm" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <!-- Name Field -->
+      <div class="mb-4">
+        <label for="name" class="block text-sm font-medium text-gray-700">Name</label>
+        <input type="text" id="name" v-model="formData.name" placeholder="Enter full name"
+          class="w-full p-2 mt-1 border border-gray-300 rounded-md" />
+      </div>
+
+      <!-- Email Field -->
+      <div class="mb-4">
+        <label for="email" class="block text-sm font-medium text-gray-700">Email</label>
+        <input type="email" id="email" v-model="formData.email" placeholder="Enter email"
+          class="w-full p-2 mt-1 border border-gray-300 rounded-md" />
+      </div>
+
+      <!-- Phone Field -->
+      <div class="mb-4">
+        <label for="phone" class="block text-sm font-medium text-gray-700">Phone</label>
+        <input type="text" id="phone" v-model="formData.phone" placeholder="Enter phone number"
+          class="w-full p-2 mt-1 border border-gray-300 rounded-md" />
+      </div>
+
+      <!-- State Field -->
+      <div class="mb-4">
+        <label for="state" class="block text-sm font-medium text-gray-700">State</label>
+        <select id="state" v-model="formData.state_id" @change="fetchCities"
+          class="w-full p-2 mt-1 border border-gray-300 rounded-md">
+          <option value="">Select State</option>
+          <option v-for="option in states" :key="option.id" :value="option.id">{{ option.name }}</option>
+        </select>
+      </div>
+
+      <!-- City Field -->
+      <div class="mb-4">
+        <label for="city" class="block text-sm font-medium text-gray-700">City</label>
+        <select id="city" v-model="formData.city_id" class="w-full p-2 mt-1 border border-gray-300 rounded-md">
+          <option value="">Select City</option>
+          <option v-for="option in cities" :key="option.id" :value="option.id">{{ option.name }}</option>
+        </select>
+      </div>
+
+      <!-- Pincode Field -->
+      <div class="mb-4">
+        <label for="pincode" class="block text-sm font-medium text-gray-700">Pincode</label>
+        <input type="text" id="pincode" v-model="formData.pincode" placeholder="Enter pincode"
+          class="w-full p-2 mt-1 border border-gray-300 rounded-md" />
+      </div>
+
+      <!-- Address Field -->
+      <div class="mb-4 col-span-2">
+        <label for="address" class="block text-sm font-medium text-gray-700">Current Address</label>
+        <input type="text" id="address" v-model="formData.address" placeholder="Enter address"
+          class="w-full p-2 mt-1 border border-gray-300 rounded-md" />
+      </div>
+
+      <!-- Landmark Field -->
+      <div class="mb-4 col-span-2">
+        <label for="landmark" class="block text-sm font-medium text-gray-700">Landmark</label>
+        <input type="text" id="landmark" v-model="formData.landmark" placeholder="Enter landmark"
+          class="w-full p-2 mt-1 border border-gray-300 rounded-md" />
+      </div>
+
+      <div class="col-span-2 flex justify-center">
+        <button type="submit" class="bg-blue-500 text-xl text-white p-2 rounded-md hover:bg-blue-600 transition">
+          Register
+        </button>
+      </div>
+    </form>
+  </div>
+</template>
+
+<script setup>
+import { ref, onMounted } from 'vue';
+import { API_BASE_URL } from "@/config/api";
+
+// All form data
+const formData = ref({
+  name: '',
+  email: '',
+  phone: '',
+  state_id: '',
+  city_id: '',
+  address: '',
+  pincode: '',
+  landmark: ''
+});
+const isLoading = ref(false)
+const errors = ref([]);
+const generalError = ref('');
+const successMessage = ref('')
+const states = ref([]);
+const cities = ref([]);
+const emit = defineEmits();
+onMounted(() => {
+  fetchStates();
+});
+
+const fetchStates = async () => {
+  try {
+    isLoading.value = true
+    const res = await fetch(`${API_BASE_URL}/get-states`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ country_id: 101 })
+    });
+
+    const result = await res.json();
+    if (result.status) {
+      states.value = result.data;
+    } else {
+      throw new Error(result.message);
+    }
+  } catch (err) {
+    console.error('Error fetching states:', err.message);
+  }
+  finally {
+    isLoading.value = false
+  }
+};
+
+
+const fetchCities = async () => {
+  if (!formData.value.state_id) return;
+
+  try {
+    isLoading.value = true
+    const res = await fetch(`${API_BASE_URL}/get-cities`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ state_id: formData.value.state_id })
+    });
+
+    const result = await res.json();
+    if (result.status) {
+      cities.value = result.data;
+    } else {
+      throw new Error(result.message);
+    }
+  } catch (err) {
+    console.error('Error fetching cities:', err.message);
+  }
+  finally {
+    isLoading.value = false
+  }
+};
+
+const submitRegistrationForm = async () => {
+  errors.value = [];
+  generalError.value = '';
+  successMessage.value = ''; // Clear success message initially
+
+  try {
+
+    isLoading.value = true;
+    const res = await fetch(`${API_BASE_URL}/hsrp-request`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(formData.value),
+    });
+
+    // Check if response was successful
+    if (!res.ok) {
+      throw new Error('Server error occurred');
+    }
+
+    const result = await res.json();
+
+    // Handle success response
+    if (result.status) {
+      const { hsrp_request_id, step } = result.data;
+
+      successMessage.value = `HSRP request successfully submitted! ID: ${hsrp_request_id}, Step: ${step}`;
+
+      // Emit event with response data to the parent
+      emit('submitSuccess', result);
+
+      // Clear the form data after success
+      formData.value = {};
+
+    } else {
+      // Handle failure response
+      generalError.value = result.message || 'An unknown error occurred.';
+
+      if (result.errors) {
+        errors.value = Object.values(result.errors);
+      } else if (result.error) {
+        errors.value = [result.error];
+      }
+
+
+    }
+
+  } catch (err) {
+    console.error('Error submitting registration form:', err.message);
+    generalError.value = 'Please check the fields. All fields are required.';
+  }
+  finally {
+    isLoading.value = false;
+  }
+};
+
+</script>
